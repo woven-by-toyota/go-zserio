@@ -31,22 +31,21 @@ definitions are stored. Supported file extensions are `.zs` and `.zserio`.
 `rootpackage` specifies the root package name of the generated Go files.
 `output_directory` specifies the path where the Go files will be generated.
 
-## Array allocation
+## Memory allocation
 
-When reading arrays zserio defaults to creating arrays with a maximum capacity
-of 1000 elements. This is a safety measure to prevent allocating all memory and
-entering an out-of-memory state if the input has invalid array sizes. This could
-happen when dealing with untrusted or corrupted input.
+When reading arrays, strings and bytes (blobs) zserio defaults to not allocate
+more memory than a configurable maximum. This is a safety measure to prevent 
+allocating all memory and entering an out-of-memory state if the input has 
+invalid sizes data. This could happen when dealing with untrusted or corrupted input.
+This behavior can be controlled using environment variables.
 
-You can change the maximum capacity at runtime using the
-`ZSERIO_MAX_INITIAL_ARRAY_SIZE` environment variable:
+| Environment variable | Default | Description |
+| -- | -- | -- |
+| `ZSERIO_MAX_INITIAL_ARRAY_SIZE` | 1000 | Maximum initial capacity for arrays |
+| `ZSERIO_MAX_INITIAL_BLOB_SIZE`  | 102400 (100kB) |  Maximum initial capacity of bytes and strings |
 
-```shell
-export ZSERIO_MAX_INITIAL_ARRAY_SIZE=5000
-```
-
-Setting `ZSERIO_MAX_INITIAL_ARRAY_SIZE` to `0` removes the maximum. This should
-only be done when the input is trusted.
+Setting an environment variable to `0` removes the maximum, which can result in
+a small performance gain. This should only be done when the input is trusted.
 
 ## Limitations
 
