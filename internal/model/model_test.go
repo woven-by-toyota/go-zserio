@@ -47,7 +47,7 @@ func TestEnumResultTypes(t *testing.T) {
 
 				// TODO @aignas 2022-02-10: add a test where we ensure that recursive
 				// evaluation of enums is being done.
-				t.Errorf("item[%d] has an unexpected type %q (evaluation state: %q): %q", i, item.ResultType, item.EvaluationState, item)
+				t.Errorf("item[%d] has an unexpected type %q (evaluation state: %q): %v", i, item.ResultType, item.EvaluationState, item)
 			}
 		}
 	}
