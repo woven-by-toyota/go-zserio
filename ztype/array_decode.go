@@ -1,8 +1,13 @@
 package ztype
 
 import (
+	"os"
+	"strconv"
+
 	zserio "github.com/woven-planet/go-zserio"
 )
+
+var maxInitialArrayCapacityInt = 1000
 
 // UnmarshalZserio reads an array from a bit reader, in either packed or unpacked configuration.
 func (array *Array[T, Y]) UnmarshalZserio(reader zserio.Reader) error {
@@ -16,7 +21,13 @@ func (array *Array[T, Y]) UnmarshalZserio(reader zserio.Reader) error {
 		arraySize = int(u64ReadSize)
 	}
 
-	array.RawArray = make([]T, 0, arraySize)
+	// Limit the initial capacity to a reasonable number to avoid excessive memory allocation.
+	// This is needed in case the input is untrusted could have an overly large value.
+	if maxInitialArrayCapacityInt == 0 {
+		array.RawArray = make([]T, 0, arraySize)
+	} else {
+		array.RawArray = make([]T, 0, min(arraySize, maxInitialArrayCapacityInt))
+	}
 
 	if arraySize > 0 {
 		var err error
@@ -98,4 +109,15 @@ type checkOffsetMethod[T any, Y IArrayTraits[T]] OffsetMethod
 
 func (fn checkOffsetMethod[T, Y]) apply(array *Array[T, Y]) {
 	array.checkOffsetMethod = OffsetMethod(fn)
+}
+
+func init() {
+	maxLengthStr := os.Getenv("ZSERIO_MAX_INITIAL_ARRAY_SIZE")
+	if maxLengthStr != "" {
+		n, err := strconv.ParseUint(maxLengthStr, 10, 32)
+		if err != nil {
+			panic(err)
+		}
+		maxInitialArrayCapacityInt = int(n)
+	}
 }
