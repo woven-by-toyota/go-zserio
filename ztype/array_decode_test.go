@@ -2,12 +2,37 @@ package ztype_test
 
 import (
 	"bytes"
+	"runtime"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/woven-planet/go-zserio/zstream"
 	"github.com/woven-planet/go-zserio/ztype"
 )
+
+func TestArrayDecodeMemoryUsage(t *testing.T) {
+	// Prepare a buffer with a 4-byte varsize encoding of 100_000_000.
+	var buf bytes.Buffer
+	w := zstream.NewWriter(&buf)
+	ztype.WriteVarsize(w, 100_000_000) // 4 bytes
+	w.Close()
+
+	// We now try to read this as an array. This must trigger an error
+	// because the array size does not match the available data.
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	reader := zstream.NewReader(bytes.NewReader(buf.Bytes()))
+	array := ztype.Array[uint64, *ztype.VarSizeArrayTraits]{
+		ArrayTraits: &ztype.VarSizeArrayTraits{}, IsAuto: true,
+	}
+	if err := array.UnmarshalZserio(reader); err == nil {
+		t.Fatalf("No EOF error was raised when reading an array with an invalid size")
+	}
+	runtime.ReadMemStats(&after)
+	if after.Alloc > before.Alloc+10_000_000 {
+		t.Errorf("unexpectedly high memory usage: before=%d, after=%d", before.Alloc, after.Alloc)
+	}
+}
 
 func TestVarintArrayDecoding(t *testing.T) {
 	tests := map[string]struct {
