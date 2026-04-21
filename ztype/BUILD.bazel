@@ -55,6 +55,7 @@ go_test(
         "bits_encode_test.go",
         "bool_decode_test.go",
         "bool_encode_test.go",
+        "bytes_decode_test.go",
         "float_decode_test.go",
         "float_encode_test.go",
         "string_decode_test.go",
